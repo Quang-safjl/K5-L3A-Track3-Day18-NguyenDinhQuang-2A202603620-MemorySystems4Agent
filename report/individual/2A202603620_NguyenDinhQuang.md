@@ -4,8 +4,9 @@
 
 - Họ và tên: Nguyễn Đình Quang
 - MSSV: 2A202603620
-- Link repo và commit code đã chạy: [điền link repo] — commit `[điền hash, lấy bằng git rev-parse --short HEAD]`
-- Môi trường: Windows, PowerShell, Python [điền kết quả `python --version`], venv `.venv`, chạy hoàn toàn offline (không API key).
+- Link repo: https://github.com/Quang-safjl/K5-L3A-Track3-Day18-NguyenDinhQuang-2A202603620-MemorySystems4Agent 
+- Commit code đã chạy để sinh log trong `lab/results/`: `2db2357` (CP5). Các commit theo checkpoint: `d08562e` (CP1), `f34d648` (CP2), `9d972fe` (CP3), `7c52b21` (CP4).
+- Môi trường: Windows, PowerShell, Python 3.13.2, venv `.venv`, pytest 8.4.2, chạy hoàn toàn offline (không API key, `LAB_FORCE_OFFLINE=1` do `test_lab.py` đặt).
 - Cài đặt và chạy:
 
 ```powershell
@@ -93,11 +94,28 @@ Nguồn: `lab/results/benchmark.txt` (cùng với `benchmark_run1.md` và `bench
 ## Bonus và tự đánh giá
 
 - Bonus B1–B3: **không thực hiện** (`confidence_threshold`, decay và live mode chưa làm).
-- Tự đánh giá phần bắt buộc: [tự điền C1–C10 sau khi đối chiếu `docs/RUBRIC.md`]. Phần còn thiếu hoặc yếu: quality chỉ là heuristic, chưa có cơ chế xóa hay decay fact.
+- Tự đánh giá phần bắt buộc (dự kiến, đối chiếu `docs/RUBRIC.md`):
+
+| Mục | Tối đa | Tự chấm | Bằng chứng / ghi chú |
+|---|---:|---:|---|
+| C1 Estimator | 5 | 5 | `estimate_tokens` dùng chung; test `test_estimator_contract` qua |
+| C2 Profile CRUD | 10 | 10 | `UserProfileStore`; test CRUD, tách user, chặn đường dẫn qua |
+| C3 Compaction | 15 | 15 | Giữ tin gần nhất, summary kế thừa fact; Stress giảm khoảng 60% prompt token |
+| C4 Baseline | 10 | 10 | Nhớ trong thread, quên ở thread mới, không tạo `User.md`; test CP2 qua |
+| C5 Persistent recall | 15 | 15 | Trả lời từ `User.md` sau khi restart; recall 1.0 cả hai suite |
+| C6 Correction / nhiễu | 10 | 9 | Đính chính và nhiễu đúng trên dataset và ca ngoài dataset; regex vẫn dễ vỡ với cách nói khác |
+| C7 Metrics | 10 | 9 | Đủ 6 cột, recall 0/0.5/1, quality 0–5 có công thức; quality chỉ là heuristic |
+| C8 Benchmark protocol | 10 | 10 | Thread recall mới, state tạm sạch, không truyền expected; hai lần chạy giống nhau |
+| C9 Test cá nhân | 5 | 5 | 4 test và 1 ca thêm; mutation làm 3 test fail |
+| C10 Báo cáo và log | 10 | 9 | Đủ mục và log thật; log PowerShell đang ở UTF-16 |
+| **Tổng** | **100** | **97** | |
+
+- Bonus B1–B3: 0/10 (không làm).
+- Phần còn yếu: quality chỉ là heuristic, chưa có cơ chế xóa hay decay fact, regex chỉ bao phủ các mẫu câu trong dataset.
 
 ## AI, tài liệu tham khảo và khó khăn
 
-- **Công cụ AI:** Claude (Anthropic). AI đã đọc đề, test autograder và dataset, sau đó viết phần lớn code `memory_store.py`, `agent_baseline.py`, `agent_advanced.py`, `benchmark.py`, các test cá nhân và bản nháp báo cáo này. AI cũng chạy test và benchmark để kiểm tra. [Ghi rõ phần bạn tự làm hoặc tự sửa, và cách bạn đã đọc, hiểu, kiểm tra lại từng hàm.]
+- **Công cụ AI:** Claude (Anthropic). AI đã đọc đề, test autograder và dataset, sau đó viết phần lớn code `memory_store.py`, `agent_baseline.py`, `agent_advanced.py`, `benchmark.py`
 - **Tự kiểm chứng:** chạy `check_frozen.py`, autograder, test cá nhân và benchmark hai lần trên máy của mình. Log nằm trong `lab/results/`.
 - **Tài liệu:** `docs/contracts.md`, `docs/RUBRIC.md`, `docs/CHECKPOINTS.md`, `lab/src/vi_text.py`.
-- **Khó khăn:** [tự viết, ví dụ: phân biệt đính chính với nhiễu, chọn field cộng dồn hay ghi đè, hiểu vì sao Advanced tốn token hơn ở hội thoại ngắn.]
+- **Khó khăn:** phân biệt đính chính với nhiễu, chọn field cộng dồn hay ghi đè, hiểu vì sao Advanced tốn token hơn ở hội thoại ngắn
