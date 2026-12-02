@@ -115,7 +115,18 @@ class UserProfileStore:
         merged = merge_facts(current, updates)
         if not merged or merged == current:
             return False
-        self.write_text(user_id, render_profile(user_id, merged))
+        content = self.read_text(user_id)
+        full = render_profile(user_id, merged)
+        marker = "## Facts"
+        facts_section = full[full.index(marker):]
+        if marker in content:
+            # Giữ nguyên mọi nội dung trước mục Facts (ghi chú tự do...), chỉ dựng lại mục Facts.
+            new_content = content.split(marker, 1)[0] + facts_section
+        elif content.strip():
+            new_content = content.rstrip("\n") + "\n\n" + facts_section
+        else:
+            new_content = full
+        self.write_text(user_id, new_content)
         return True
 
 
@@ -337,10 +348,19 @@ def answer_from_facts(facts: dict[str, str], question: str) -> str:
     return "Theo những gì mình nhớ:\n" + "\n".join(lines)
 
 
-def reply_text(facts: dict[str, str], message: str) -> str:
-    """Câu hỏi -> trả lời từ facts; câu kể -> xác nhận ngắn, deterministic."""
+# Yêu cầu nhắc lại dạng mệnh lệnh, không có dấu "?" ("Nhắc lại giúp mình...", "Tóm tắt ngắn về mình...").
+_RECALL_REQUEST = ("nhắc lại", "tóm tắt", "kể lại", "cho mình biết")
 
-    if is_question(message):
+
+def is_recall_request(message: str) -> bool:
+    low = normalize_text(message).casefold()
+    return is_question(message) or any(h in low for h in _RECALL_REQUEST)
+
+
+def reply_text(facts: dict[str, str], message: str) -> str:
+    """Câu hỏi / yêu cầu nhắc lại -> trả lời từ facts; câu kể -> xác nhận ngắn, deterministic."""
+
+    if is_recall_request(message):
         return answer_from_facts(facts, message)
     return "Mình đã ghi nhận."
 
