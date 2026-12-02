@@ -277,7 +277,7 @@ def extract_profile_updates(message: str) -> dict[str, str]:
                 facts["interests"] = _union_csv(facts.get("interests", ""), ", ".join(found))
 
         drink = re.search(
-            r"(?:đồ uống yêu thích(?: của mình)? là|(?<!\w)uống)\s+(.+?)(?=\s+(?:như cũ|nhưng|mỗi|vì|để)(?!\w)|[,.;!]|$)",
+            r"(?:đồ uống yêu thích(?: của mình)? là|(?<!đồ )(?<!\w)uống)\s+(.+?)(?=\s+(?:như cũ|nhưng|mỗi|vì|để)(?!\w)|[,.;!]|$)",
             sentence,
             re.IGNORECASE,
         )
@@ -292,6 +292,57 @@ def extract_profile_updates(message: str) -> dict[str, str]:
         if pet:
             facts["pet"] = pet.group(1).strip()
     return facts
+
+
+# ---------------------------------------------------------------------------
+# Câu trả lời offline (dùng chung cho Baseline và Advanced)
+# ---------------------------------------------------------------------------
+SYSTEM_PROMPT = (
+    "Bạn là trợ lý cá nhân. Trả lời ngắn gọn bằng tiếng Việt, "
+    "dựa trên thông tin người dùng đã cung cấp và memory hiện có."
+)
+
+# Từ khoá trong câu hỏi -> field cần trả lời
+_FIELD_KEYWORDS = {
+    "name": ("tên", "là ai", "tóm tắt"),
+    "location": ("ở đâu", "nơi ở", "đang sống", "còn ở", "sống ở"),
+    "profession": ("nghề", "làm gì", "công việc", "là ai", "tóm tắt"),
+    "response_style": ("style", "kiểu trả lời", "trả lời"),
+    "interests": ("quan tâm", "là ai", "tóm tắt"),
+    "favorite_drink": ("đồ uống", "uống"),
+    "favorite_food": ("món ăn",),
+    "pet": ("nuôi", "thú cưng"),
+}
+
+
+def is_question(message: str) -> bool:
+    """True nếu tin nhắn có ít nhất một câu hỏi."""
+
+    return any(_is_question(s) for s in split_sentences(message))
+
+
+def answer_from_facts(facts: dict[str, str], question: str) -> str:
+    """Trả lời câu hỏi một cách deterministic, chỉ dùng các fact được truyền vào."""
+
+    low = normalize_text(question).casefold()
+    wanted = [f for f, keys in _FIELD_KEYWORDS.items() if any(k in low for k in keys)]
+    if not wanted:
+        wanted = [f for f in PROFILE_FIELDS if f in facts]
+    if not facts:
+        return "Mình chưa có thông tin đó về bạn trong cuộc trò chuyện này."
+    lines = []
+    for key in wanted:
+        label = PROFILE_FIELDS.get(key, key)
+        lines.append(f"- {label}: {facts[key]}" if key in facts else f"- {label}: mình chưa biết")
+    return "Theo những gì mình nhớ:\n" + "\n".join(lines)
+
+
+def reply_text(facts: dict[str, str], message: str) -> str:
+    """Câu hỏi -> trả lời từ facts; câu kể -> xác nhận ngắn, deterministic."""
+
+    if is_question(message):
+        return answer_from_facts(facts, message)
+    return "Mình đã ghi nhận."
 
 
 # ---------------------------------------------------------------------------
